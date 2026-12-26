@@ -12,7 +12,7 @@
 /*
    global
 
-   _, createCardFragment, jQuery
+   _, createCardFragment, jQuery, makeKeyboardAccessible
 */
 /*
    exported
@@ -303,6 +303,16 @@ class LocalCard {
                     Planet.GlobalPlanet.ProjectViewer.open(publishedId);
                 });
             });
+        }
+
+        // The icon anchors have no href. Reuse the same keyboard semantics as
+        // GlobalCard, after the publish/unpublish tooltip has been selected.
+        if (typeof makeKeyboardAccessible === "function") {
+            const actions = ["publish", "edit", "delete", "download", "merge", "duplicate"];
+            if (this.ProjectData.PublishedData !== null) actions.push("cloud");
+            for (const action of actions) {
+                makeKeyboardAccessible(frag.getElementById(`local-project-${action}-${this.id}`));
+            }
         }
 
         document.getElementById("local-projects").appendChild(frag);

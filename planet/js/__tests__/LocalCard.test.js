@@ -151,6 +151,92 @@ describe("LocalCard", () => {
             return card;
         }
 
+        describe("keyboard access to local project actions", () => {
+            let previousHelper;
+            const press = (element, key, repeat = false) =>
+                element.dispatchEvent(
+                    new KeyboardEvent("keydown", {
+                        key,
+                        repeat,
+                        bubbles: true,
+                        cancelable: true
+                    })
+                );
+
+            beforeEach(() => {
+                previousHelper = global.makeKeyboardAccessible;
+                global.makeKeyboardAccessible =
+                    require("../../../js/utils/dom-helpers").makeKeyboardAccessible;
+            });
+
+            afterEach(() => {
+                if (previousHelper === undefined) delete global.makeKeyboardAccessible;
+                else global.makeKeyboardAccessible = previousHelper;
+            });
+
+            it("makes the six visible actions named buttons and activates the existing click paths once", () => {
+                const card = prepareCard("keyboard");
+                card.render();
+                const actions = [
+                    ["publish", planet.LocalPlanet.Publisher.open],
+                    ["edit", planet.LocalPlanet.openProject],
+                    ["delete", planet.LocalPlanet.openDeleteModal],
+                    ["download", planet.SaveInterface.saveHTML],
+                    ["merge", planet.LocalPlanet.mergeProject],
+                    ["duplicate", planet.ProjectStorage.initialiseNewProject]
+                ];
+
+                for (const [action, handler] of actions) {
+                    const el = document.getElementById(`local-project-${action}-keyboard`);
+                    expect(el.getAttribute("role")).toBe("button");
+                    expect(el.getAttribute("tabindex")).toBe("0");
+                    expect(el.getAttribute("aria-label")).toBe(el.getAttribute("data-tooltip"));
+
+                    expect(press(el, "Enter")).toBe(false);
+                    press(el, "Enter", true);
+                    press(el, "a");
+                    expect(handler).toHaveBeenCalledTimes(1);
+
+                    expect(press(el, " ")).toBe(false);
+                    press(el, " ", true);
+                    expect(handler).toHaveBeenCalledTimes(2);
+
+                    // Pointer activation still uses the same handler.
+                    el.click();
+                    expect(handler).toHaveBeenCalledTimes(3);
+                }
+
+                const hiddenBadge = document.getElementById("local-project-cloud-keyboard");
+                expect(hiddenBadge.style.display).toBe("none");
+                expect(hiddenBadge.hasAttribute("tabindex")).toBe(false);
+            });
+
+            it("names and activates published actions according to their actual state", () => {
+                const card = prepareCard("published-keyboard", {
+                    PublishedData: { repoName: "example-repo" }
+                });
+                const unpublish = jest.spyOn(card, "unpublish").mockImplementation(() => {});
+                planet.GlobalPlanet.forceAddToCache.mockImplementation((_id, done) => done());
+                card.render();
+
+                const publish = document.getElementById("local-project-publish-published-keyboard");
+                const cloud = document.getElementById("local-project-cloud-published-keyboard");
+                expect(publish.getAttribute("aria-label")).toBe("Unpublish project");
+                expect(cloud.getAttribute("aria-label")).toBe("View published project");
+                expect(cloud.getAttribute("role")).toBe("button");
+                expect(cloud.getAttribute("tabindex")).toBe("0");
+
+                press(publish, " ");
+                expect(unpublish).toHaveBeenCalledTimes(1);
+                expect(planet.LocalPlanet.Publisher.open).not.toHaveBeenCalled();
+
+                press(cloud, "Enter");
+                press(cloud, "Enter", true);
+                expect(planet.GlobalPlanet.forceAddToCache).toHaveBeenCalledTimes(1);
+                expect(planet.GlobalPlanet.ProjectViewer.open).toHaveBeenCalledWith("example-repo");
+            });
+        });
+
         it("should append a card element to #local-projects", () => {
             const card = prepareCard("p1");
             card.render();
