@@ -181,6 +181,59 @@ describe("setupPenBlocks", () => {
         expect(logo.phraseMaker.rowArgs.length).toBeGreaterThan(0);
     });
 
+    test.each([
+        ["setpensize", "doSetPensize"],
+        ["settranslucency", "doSetTranslucency"],
+        ["sethue", "doSetHue"],
+        ["setshade", "doSetValue"],
+        ["setgrey", "doSetChroma"],
+        ["setcolor", "doSetColor"]
+    ])("%s rejects non-finite numbers before recording or painting", (name, method) => {
+        const block = activity.blocks.blockList[name];
+
+        logo.inMatrix = true;
+        for (const invalid of [NaN, Infinity, -Infinity]) {
+            block.flow([invalid], logo, 0, name);
+        }
+        expect(activity.errorMsg).toHaveBeenCalledTimes(3);
+        expect(activity.errorMsg).toHaveBeenLastCalledWith("NAN", name);
+        expect(logo.phraseMaker.addRowBlock).not.toHaveBeenCalled();
+        expect(logo.phraseMaker.rowLabels).toEqual([]);
+        expect(logo.phraseMaker.rowArgs).toEqual([]);
+        expect(logo.pitchBlocks).toEqual([]);
+        expect(painter[method]).not.toHaveBeenCalled();
+
+        block.flow([10], logo, 0, name);
+        expect(logo.phraseMaker.rowLabels).toEqual([name]);
+        expect(logo.phraseMaker.rowArgs).toEqual([10]);
+        expect(logo.pitchBlocks).toEqual([name]);
+
+        logo.inMatrix = false;
+        turtle.singer.inNoteBlock.push("note");
+        turtle.singer.embeddedGraphics.note = [];
+        activity.errorMsg.mockClear();
+        for (const invalid of [NaN, Infinity, -Infinity]) {
+            block.flow([invalid], logo, 0, name);
+        }
+        expect(activity.errorMsg).toHaveBeenCalledTimes(3);
+        expect(turtle.singer.embeddedGraphics.note).toEqual([]);
+        expect(painter[method]).not.toHaveBeenCalled();
+
+        block.flow([10], logo, 0, name);
+        expect(turtle.singer.embeddedGraphics.note).toEqual([name]);
+
+        turtle.singer.inNoteBlock.pop();
+        activity.errorMsg.mockClear();
+        for (const invalid of [NaN, Infinity, -Infinity]) {
+            block.flow([invalid], logo, 0, name);
+        }
+        expect(activity.errorMsg).toHaveBeenCalledTimes(3);
+        expect(painter[method]).not.toHaveBeenCalled();
+
+        block.flow([10], logo, 0, name);
+        expect(painter[method]).toHaveBeenCalledWith(10);
+    });
+
     test("all setters embed into note block", () => {
         turtle.singer.inNoteBlock.push("n1");
         turtle.singer.embeddedGraphics.n1 = [];

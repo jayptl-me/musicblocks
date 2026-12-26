@@ -880,7 +880,10 @@ function setupPenBlocks(activity) {
 
             // Get the turtle object associated with the companion turtle.
             const tur = activity.turtles.ithTurtle(activity.turtles.companionTurtle(turtle));
-            if (typeof args[0] === "string") {
+            if (
+                typeof args[0] === "string" ||
+                (typeof args[0] === "number" && !Number.isFinite(args[0]))
+            ) {
                 // If argument is not a number, display error message and return.
                 activity.errorMsg(NANERRORMSG, blk);
             } else if (logo.inMatrix) {
@@ -947,7 +950,10 @@ function setupPenBlocks(activity) {
             // Get the turtle object associated with the companion turtle.
             const tur = activity.turtles.ithTurtle(activity.turtles.companionTurtle(turtle));
 
-            if (typeof args[0] === "string") {
+            if (
+                typeof args[0] === "string" ||
+                (typeof args[0] === "number" && !Number.isFinite(args[0]))
+            ) {
                 // If argument is not a number, display error message and return.
                 activity.errorMsg(NANERRORMSG, blk);
             } else if (logo.inMatrix) {
@@ -1012,7 +1018,10 @@ function setupPenBlocks(activity) {
 
             // Get the turtle object associated with the companion turtle.
             const tur = activity.turtles.ithTurtle(activity.turtles.companionTurtle(turtle));
-            if (typeof args[0] === "string") {
+            if (
+                typeof args[0] === "string" ||
+                (typeof args[0] === "number" && !Number.isFinite(args[0]))
+            ) {
                 // If argument is not a number, display error message and return.
                 activity.errorMsg(NANERRORMSG, blk);
             } else if (logo.inMatrix) {
@@ -1079,7 +1088,10 @@ function setupPenBlocks(activity) {
 
             const tur = activity.turtles.ithTurtle(activity.turtles.companionTurtle(turtle));
 
-            if (typeof args[0] === "string") {
+            if (
+                typeof args[0] === "string" ||
+                (typeof args[0] === "number" && !Number.isFinite(args[0]))
+            ) {
                 activity.errorMsg(NANERRORMSG, blk);
             } else if (logo.inMatrix) {
                 logo.phraseMaker.addRowBlock(blk);
@@ -1141,7 +1153,10 @@ function setupPenBlocks(activity) {
 
             const tur = activity.turtles.ithTurtle(activity.turtles.companionTurtle(turtle));
 
-            if (typeof args[0] === "string") {
+            if (
+                typeof args[0] === "string" ||
+                (typeof args[0] === "number" && !Number.isFinite(args[0]))
+            ) {
                 activity.errorMsg(NANERRORMSG, blk);
             } else if (logo.inMatrix) {
                 logo.phraseMaker.addRowBlock(blk);
@@ -1204,7 +1219,10 @@ function setupPenBlocks(activity) {
 
             const tur = activity.turtles.ithTurtle(activity.turtles.companionTurtle(turtle));
 
-            if (typeof args[0] === "string") {
+            if (
+                typeof args[0] === "string" ||
+                (typeof args[0] === "number" && !Number.isFinite(args[0]))
+            ) {
                 activity.errorMsg(NANERRORMSG, blk);
             } else if (logo.inMatrix) {
                 logo.phraseMaker.addRowBlock(blk);
