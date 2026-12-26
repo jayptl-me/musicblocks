@@ -2842,6 +2842,130 @@ describe("widgetWindows", () => {
         });
     });
 
+    describe("Widget keyboard focus ownership", () => {
+        test("focus entering another widget transfers ownership and Escape closes that widget", () => {
+            const first = createTestWindow("First window");
+            const second = createTestWindow("Second window");
+            first.onfocused = jest.fn();
+            second.onblurred = jest.fn();
+
+            second._closeButton.focus();
+            first._maxminButton.focus();
+
+            expect(document.activeElement).toBe(first._maxminButton);
+            expect(window.widgetWindows.focused).toBe(first);
+            expect(first._frame.style.zIndex).toBe("10000");
+            expect(first._frame.style.opacity).toBe("1");
+            expect(second._frame.style.zIndex).toBe("0");
+            expect(second._frame.style.opacity).toBe("0.7");
+            expect(first.onfocused).toHaveBeenCalledTimes(1);
+            expect(second.onblurred).toHaveBeenCalledTimes(1);
+
+            // Moving between controls in one window must not hand off input again.
+            first._rollButton.focus();
+            expect(first.onfocused).toHaveBeenCalledTimes(1);
+            expect(second.onblurred).toHaveBeenCalledTimes(1);
+
+            first._rollButton.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+            );
+            expect(window.widgetWindows.isOpen(first._key)).toBe(false);
+            expect(window.widgetWindows.isOpen(second._key)).toBe(true);
+            expect(window.widgetWindows.focused).toBe(second);
+            expect(document.activeElement).toBe(second._frame);
+        });
+
+        test.each(["ctrlKey", "metaKey"])(
+            "maximizes the keyboard-focused widget with %s+Shift+M",
+            modifier => {
+                const first = createTestWindow("First window");
+                const second = createTestWindow("Second window");
+                second._closeButton.focus();
+                first._rollButton.focus();
+
+                first._rollButton.dispatchEvent(
+                    new KeyboardEvent("keydown", {
+                        code: "KeyM",
+                        [modifier]: true,
+                        shiftKey: true,
+                        bubbles: true,
+                        cancelable: true
+                    })
+                );
+
+                expect(first.isMaximized()).toBe(true);
+                expect(second.isMaximized()).toBe(false);
+            }
+        );
+
+        test("pointer focus and subsequent DOM focus notify only once", () => {
+            const first = createTestWindow("First window");
+            const second = createTestWindow("Second window");
+            first.onfocused = jest.fn();
+            second.onblurred = jest.fn();
+
+            first._closeButton.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+            first._closeButton.focus();
+
+            expect(window.widgetWindows.focused).toBe(first);
+            expect(first.onfocused).toHaveBeenCalledTimes(1);
+            expect(second.onblurred).toHaveBeenCalledTimes(1);
+        });
+
+        test("editable input and an open pie menu keep their existing Escape precedence", () => {
+            const first = createTestWindow("First window");
+            const second = createTestWindow("Second window");
+            first.onclose = jest.fn();
+            second.onclose = jest.fn();
+            const input = document.createElement("input");
+            first.getWidgetBody().appendChild(input);
+            input.focus();
+            expect(window.widgetWindows.focused).toBe(first);
+
+            input.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+            );
+            expect(first.onclose).not.toHaveBeenCalled();
+            expect(second.onclose).not.toHaveBeenCalled();
+
+            const menu = document.createElement("div");
+            menu.id = "wheelDivptm";
+            menu.style.display = "block";
+            document.body.appendChild(menu);
+            try {
+                first._closeButton.focus();
+                first._closeButton.dispatchEvent(
+                    new KeyboardEvent("keydown", {
+                        key: "Escape",
+                        bubbles: true,
+                        cancelable: true
+                    })
+                );
+                expect(first.onclose).not.toHaveBeenCalled();
+                expect(second.onclose).not.toHaveBeenCalled();
+            } finally {
+                menu.remove();
+            }
+        });
+
+        test("focus in an external dialog does not transfer widget ownership", () => {
+            const win = createTestWindow("Widget");
+            win.onfocused = jest.fn();
+            const dialog = document.createElement("div");
+            dialog.setAttribute("role", "dialog");
+            const input = document.createElement("input");
+            dialog.appendChild(input);
+            document.body.appendChild(dialog);
+            try {
+                input.focus();
+                expect(window.widgetWindows.focused).toBe(win);
+                expect(win.onfocused).not.toHaveBeenCalled();
+            } finally {
+                dialog.remove();
+            }
+        });
+    });
+
     describe("Window Control Button Keyboard Accessibility", () => {
         test("closes window when Enter or Space is pressed on closeButton", () => {
             const win = createTestWindow();

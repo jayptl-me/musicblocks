@@ -585,6 +585,17 @@ class WidgetWindow {
         this._frame.setAttribute("role", "dialog");
         this._frame.setAttribute("aria-label", _(this._title));
         this._frame.setAttribute("tabindex", "-1");
+        // Native Tab can enter a different floating window without a mousedown.
+        // Keep shortcut ownership and the raised window in sync with DOM focus.
+        this._frame.addEventListener("focusin", () => {
+            const previous = window.widgetWindows.focused;
+            if (!this._visible || previous === this) return;
+
+            this.takeFocus();
+            if (previous && typeof previous.onblurred === "function") {
+                previous.onblurred();
+            }
+        });
         this._overlayframe = this._create("div", "windowFrame windowOverlay", windows);
         this._drag = this._create("div", "wfTopBar", this._frame);
         this._drag.setAttribute("role", "toolbar");
